@@ -1,0 +1,98 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4d00960b-f3be-4692-9492-8d5e2b44afe0",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "topic": "data engineering"
+      },
+      "type": "CUSTOM.presentationAgent",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "id": "1d9568ba-f299-4c42-8490-c8850ebb8ac7",
+      "name": "Presentation Agent",
+      "credentials": {
+        "presentationAgentApi": {
+          "id": "C1XZXlu52Zl3SnNx",
+          "name": "Presentation Agent account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "saghirnour2@gmail.com",
+        "toEmail": "saghirnour2@gmail.com",
+        "subject": "Your presentation is ready",
+        "options": {
+          "fileAttachments": "data"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        0
+      ],
+      "id": "e66e8f71-d611-41bf-b1ed-20a16e32a2f5",
+      "name": "Send an Email",
+      "webhookId": "229ccf58-c4a3-44dd-8bb3-20c934ce69dc",
+      "credentials": {
+        "smtp": {
+          "id": "2wETwaOlYD9QZnnm",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Presentation Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Presentation Agent": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7b9a80c0-e45c-4182-9016-d4246e3a9e1d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1be1362443711968815ffc6c37a48219b6c4b0bce12fb966cf83f0bc57c355f2"
+  },
+  "nodeGroups": [],
+  "id": "DPbEyGmAt5EZRAKr",
+  "tags": []
+}
