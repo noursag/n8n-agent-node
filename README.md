@@ -1,262 +1,146 @@
-![Banner image](https://user-images.githubusercontent.com/10284570/173569848-c624317f-42b1-45a6-ab09-f0ea3c247648.png)
+# n8n Presentation Agent: Custom Node & Workflows
 
-# n8n-nodes-starter
+This repo contains a custom n8n node that wraps an AI presentation-building
+agent (built in a previous homework) as a reusable n8n node, plus two
+workflows demonstrating it:
 
-This starter repository helps you build custom integrations for [n8n](https://n8n.io). It includes example nodes, credentials, the node linter, and all the tooling you need to get started.
+- **Flow A** — a minimal workflow showing the custom node working on its own.
+- **Flow B — Pipeline Post-Mortem Bot** — a concept-rich workflow that polls
+  GitHub Actions for CI failures on the agent's repo, investigates the failing
+  step, and posts a formatted alert to Discord.
 
-## Quick Start
+## What's in this repo
 
-> [!TIP]
-> **New to building n8n nodes?** The fastest way to get started is with `npm create @n8n/node`. This command scaffolds a complete node package for you using the [@n8n/node-cli](https://www.npmjs.com/package/@n8n/node-cli).
-
-**To create a new node package from scratch:**
-
-```bash
-npm create @n8n/node
+```
+credentials/
+  PresentationAgentApi.credentials.ts   # stores API base URL + shared-secret key
+nodes/
+  PresentationAgent/
+    PresentationAgent.node.ts           # the custom node itself
+flow-a-presentation-agent-demo.json     # exported Flow A workflow
+Pipeline Post-Mortem Bot.json           # exported Flow B workflow
 ```
 
-**Already using this starter? Start developing with:**
-
-```bash
-npm run dev
-```
-
-This starts n8n with your nodes loaded and hot reload enabled.
-
-## What's Included
-
-This starter repository includes two example nodes to learn from:
-
-- **[Example Node](nodes/Example/)** - A simple starter node that shows the basic structure with a custom `execute` method
-- **[GitHub Issues Node](nodes/GithubIssues/)** - A complete, production-ready example built using the **declarative style**:
-  - **Low-code approach** - Define operations declaratively without writing request logic
-  - Multiple resources (Issues, Comments)
-  - Multiple operations (Get, Get All, Create)
-  - Two authentication methods (OAuth2 and Personal Access Token)
-  - List search functionality for dynamic dropdowns
-  - Proper error handling and typing
-  - Ideal for HTTP API-based integrations
-
-> [!TIP]
-> The declarative/low-code style (used in GitHub Issues) is the recommended approach for building nodes that interact with HTTP APIs. It significantly reduces boilerplate code and handles requests automatically.
-
-Browse these examples to understand both approaches, then modify them or create your own.
-
-## Finding Inspiration
-
-Looking for more examples? Check out these resources:
-
-- **[npm Community Nodes](https://www.npmjs.com/search?q=keywords:n8n-community-node-package)** - Browse thousands of community-built nodes on npm using the `n8n-community-node-package` tag
-- **[n8n Built-in Nodes](https://github.com/n8n-io/n8n/tree/master/packages/nodes-base/nodes)** - Study the source code of n8n's official nodes for production-ready patterns and best practices
-- **[n8n Credentials](https://github.com/n8n-io/n8n/tree/master/packages/nodes-base/credentials)** - See how authentication is implemented for various services
-
-These are excellent resources to understand how to structure your nodes, handle different API patterns, and implement advanced features.
+The agent itself (Python, Gemini function-calling) lives in a separate repo:
+`presentation-agent`. This repo only contains the n8n integration layer — an
+HTTP API wrapper (`api.py`, in the agent repo) that exposes the agent, and
+this custom node that calls it.
 
 ## Prerequisites
 
-Before you begin, install the following on your development machine:
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for
+  self-hosting n8n)
+- [Node.js](https://nodejs.org/) 18+ and npm (to build this custom node)
+- Python 3.11+ with the `presentation-agent` repo set up, including a
+  `.env` file containing `GEMINI_API_KEY` and `AGENT_API_KEY` (the shared
+  secret used to authenticate n8n's requests)
 
-### Required
+## 1. Run the agent's API
 
-- **[Node.js](https://nodejs.org/)** (v22 or higher) and npm
-  - Linux/Mac/WSL: Install via [nvm](https://github.com/nvm-sh/nvm)
-  - Windows: Follow [Microsoft's NodeJS guide](https://learn.microsoft.com/en-us/windows/dev-environment/javascript/nodejs-on-windows)
-- **[git](https://git-scm.com/downloads)**
+In the `presentation-agent` repo:
 
-### Recommended
-
-- Follow n8n's [development environment setup guide](https://docs.n8n.io/integrations/creating-nodes/build/node-development-environment/)
-
-> [!NOTE]
-> The `@n8n/node-cli` is included as a dev dependency and will be installed automatically when you run `npm install`. The CLI includes n8n for local development, so you don't need to install n8n globally.
-
-## Getting Started with this Starter
-
-Follow these steps to create your own n8n community node package:
-
-### 1. Create Your Repository
-
-[Generate a new repository](https://github.com/n8n-io/n8n-nodes-starter/generate) from this template, then clone it:
-
-```bash
-git clone https://github.com/<your-organization>/<your-repo-name>.git
-cd <your-repo-name>
+```
+pip install -r requirements.txt
+python api.py
 ```
 
-### 2. Install Dependencies
+This starts a small FastAPI server on `http://localhost:8500` with two
+endpoints:
 
-```bash
-npm install
+- `GET /health` — quick connectivity check, no auth required
+- `POST /generate` — runs the agent, requires an `X-API-Key` header matching
+  `AGENT_API_KEY` from your `.env`
+
+Leave this running in its own terminal.
+
+## 2. Build the custom node
+
 ```
-
-This installs all required dependencies including the `@n8n/node-cli`.
-
-### 3. Explore the Examples
-
-Browse the example nodes in [nodes/](nodes/) and [credentials/](credentials/) to understand the structure:
-
-- Start with [nodes/Example/](nodes/Example/) for a basic node
-- Study [nodes/GithubIssues/](nodes/GithubIssues/) for a real-world implementation
-
-### 4. Build Your Node
-
-Edit the example nodes to fit your use case, or create new node files by copying the structure from [nodes/Example/](nodes/Example/).
-
-> [!TIP]
-> If you want to scaffold a completely new node package, use `npm create @n8n/node` to start fresh with the CLI's interactive generator.
-
-### 5. Configure Your Package
-
-Update `package.json` with your details:
-
-- `name` - Your package name (must start with `n8n-nodes-`)
-- `author` - Your name and email
-- `repository` - Your repository URL
-- `description` - What your node does
-
-Make sure your node is registered in the `n8n.nodes` array.
-
-### 6. Develop and Test Locally
-
-Start n8n with your node loaded:
-
-```bash
-npm run dev
-```
-
-This command runs `n8n-node dev` which:
-
-- Builds your node with watch mode
-- Starts n8n with your node available
-- Automatically rebuilds when you make changes
-- Opens n8n in your browser (usually http://localhost:5678)
-
-You can now test your node in n8n workflows!
-
-> [!NOTE]
-> Learn more about CLI commands in the [@n8n/node-cli documentation](https://www.npmjs.com/package/@n8n/node-cli).
-
-### 7. Lint Your Code
-
-Check for errors:
-
-```bash
-npm run lint
-```
-
-Auto-fix issues when possible:
-
-```bash
-npm run lint:fix
-```
-
-### 8. Build for Production
-
-When ready to publish:
-
-```bash
+cd n8n-agent-node
+npm install --legacy-peer-deps
 npm run build
 ```
 
-This compiles your TypeScript code to the `dist/` folder.
+This compiles the TypeScript node/credential into `dist/`, which is what n8n
+actually loads.
 
-### 9. Prepare for Publishing
+## 3. Self-host n8n with the node mounted
 
-Before publishing:
+The `docker-compose.yml` (in the sibling `n8n-agent-docker-folder`) mounts
+this project into n8n's custom extensions directory:
 
-1. **Update documentation**: Replace this README with your node's documentation. Use [README_TEMPLATE.md](README_TEMPLATE.md) as a starting point.
-2. **Update the LICENSE**: Add your details to the [LICENSE](LICENSE.md) file.
-3. **Test thoroughly**: Ensure your node works in different scenarios.
-
-### 10. Publish to npm
-
-Publishing is handled automatically by the included GitHub Actions workflow ([.github/workflows/publish.yml](.github/workflows/publish.yml)). It runs on every version tag push and publishes to npm with a provenance attestation — a requirement for n8n community nodes starting May 1, 2026.
-
-#### One-time setup
-
-Configure npm to trust this repository's GitHub Actions workflow so it can publish on your behalf. Log in to [npmjs.com](https://npmjs.com), open your package settings, and under **Publish access → Trusted Publishers** add a publisher with:
-
-- **Repository owner**: your GitHub username or org
-- **Repository name**: your repo name
-- **Workflow name**: `publish.yml`
-
-No token or secret needs to be stored in GitHub — the workflow uses GitHub's OIDC token instead.
-
-> [!NOTE]
-> If you prefer a traditional npm token, create a Granular Access Token on npmjs.com and store it as `NPM_TOKEN` in your repository's Actions secrets. See the comments at the top of `.github/workflows/publish.yml` for details.
-
-#### Releasing a new version
-
-```bash
-npm run release
+```yaml
+environment:
+  - N8N_CUSTOM_EXTENSIONS=/home/node/.n8n-custom
+volumes:
+  - n8n_data:/home/node/.n8n
+  - ../n8n-agent-node:/home/node/.n8n-custom/n8n-nodes-presentation-agent
 ```
 
-This lints, builds, prompts for a version bump, updates the changelog, commits, tags, and pushes — which triggers the workflow to publish to npm.
+Start it:
 
-### 11. Submit for Verification (Optional)
+```
+cd ../n8n-agent-docker-folder
+docker compose up -d
+```
 
-Get your node verified for n8n Cloud:
+Open `http://localhost:5678`. On first run, create an n8n owner account.
 
-1. Ensure your node meets the [requirements](https://docs.n8n.io/integrations/creating-nodes/deploy/submit-community-nodes/):
-   - Uses MIT license ✅ (included in this starter)
-   - No external package dependencies
-   - Follows n8n's design guidelines
-   - Passes quality and security review
+**Note:** n8n runs inside Docker, so it can't reach your host machine via
+`localhost`. The credential below uses `host.docker.internal` instead —
+this is already the default in the credential, no change needed on a
+standard Docker Desktop setup (Windows/Mac).
 
-2. Submit through the [n8n Creator Portal](https://creators.n8n.io/nodes)
+## 4. Add the credential in n8n
 
-**Benefits of verification:**
+1. Add a **Presentation Agent** node to any workflow.
+2. Click **Set up credential**.
+3. **Base URL:** `http://host.docker.internal:8500` (default, leave as-is)
+4. **API Key:** the same value as `AGENT_API_KEY` in the agent's `.env`
+5. Test the connection — it should succeed against `/health`.
 
-- Available directly in n8n Cloud
-- Discoverable in the n8n nodes panel
-- Verified badge for quality assurance
-- Increased visibility in the n8n community
+## 5. Run Flow A (node demo)
 
-## Available Scripts
+Import `flow-a-presentation-agent-demo.json` into n8n (Workflows → Import
+from File). It's a minimal chain: a trigger → the Presentation Agent node
+→ an email step that sends the generated `.pptx` as an attachment.
 
-This starter includes several npm scripts to streamline development:
+Fill in a topic and slide count, execute, and check the output — the
+generated file should appear as a binary attachment under the property
+`data`.
 
-| Script                | Description                                                                 |
-| --------------------- | --------------------------------------------------------------------------- |
-| `npm run dev`         | Start n8n with your node and watch for changes (runs `n8n-node dev`)        |
-| `npm run build`       | Compile TypeScript to JavaScript for production (runs `n8n-node build`)     |
-| `npm run build:watch` | Build in watch mode (auto-rebuild on changes)                               |
-| `npm run lint`        | Check your code for errors and style issues (runs `n8n-node lint`)          |
-| `npm run lint:fix`    | Automatically fix linting issues when possible (runs `n8n-node lint --fix`) |
-| `npm run release`     | Create a new release (runs `n8n-node release`)                              |
+## 6. Run Flow B (Pipeline Post-Mortem Bot)
 
-> [!TIP]
-> These scripts use the [@n8n/node-cli](https://www.npmjs.com/package/@n8n/node-cli) under the hood. You can also run CLI commands directly, e.g., `npx n8n-node dev`.
+Import `Pipeline Post-Mortem Bot.json`.
 
-## Troubleshooting
+This workflow needs two additional credentials:
 
-### My node doesn't appear in n8n
+- **GitHub API access** — a GitHub Personal Access Token (classic, `repo`
+  scope), added as a Header Auth credential:
+  `Authorization: Bearer <your PAT>`
+- **Discord Webhook** — a webhook URL for a Discord channel you control
 
-1. Make sure you ran `npm install` to install dependencies
-2. Check that your node is listed in `package.json` under `n8n.nodes`
-3. Restart the dev server with `npm run dev`
-4. Check the console for any error messages
+The workflow polls `presentation-agent`'s GitHub Actions runs on a schedule,
+checks recent runs for failures, fetches the failing job's steps, categorizes
+the error (dependency install, syntax, test, or deploy failure), and posts a
+summary to Discord. Successful runs are filtered out before reaching Discord,
+so it only alerts on real failures.
 
-### Linting errors
+You can trigger it manually via **Execute Workflow** to test without waiting
+for the schedule.
 
-Run `npm run lint:fix` to automatically fix most common issues. For remaining errors, check the [n8n node development guidelines](https://docs.n8n.io/integrations/creating-nodes/).
+## Concepts demonstrated in Flow B
 
-### TypeScript errors
-
-Make sure you're using Node.js v22 or higher and have run `npm install` to get all type definitions.
-
-## Resources
-
-- **[n8n Node Documentation](https://docs.n8n.io/integrations/creating-nodes/)** - Complete guide to building nodes
-- **[n8n Community Forum](https://community.n8n.io/)** - Get help and share your nodes
-- **[@n8n/node-cli Documentation](https://www.npmjs.com/package/@n8n/node-cli)** - CLI tool reference
-- **[n8n Creator Portal](https://creators.n8n.io/nodes)** - Submit your node for verification
-- **[Submit Community Nodes Guide](https://docs.n8n.io/integrations/creating-nodes/deploy/submit-community-nodes/)** - Verification requirements and process
-
-## Contributing
-
-Have suggestions for improving this starter? [Open an issue](https://github.com/n8n-io/n8n-nodes-starter/issues) or submit a pull request!
-
-## License
-
-[MIT](https://github.com/n8n-io/n8n-nodes-starter/blob/master/LICENSE.md)
+| Requirement        | Node(s)                                                      |
+| ------------------ | ------------------------------------------------------------ |
+| Non-manual trigger | Schedule Trigger                                             |
+| External API call  | HTTP Request (×2, GitHub API)                                |
+| Branching          | IF (run failed?)                                             |
+| Merging            | Merge (rejoins failure/no-action branches)                   |
+| Looping            | Loop Over Items                                              |
+| Filtering          | Filter (×2 — failing step only, real failures only)          |
+| Data shaping       | Edit Fields (Set) + Code node                                |
+| Error handling     | HTTP Request set to Continue on Fail (error output)          |
+| Output action      | Discord — Send a Message                                     |
+| Sticky notes       | Five, documenting each stage                                 |
+| Credentials        | GitHub PAT + Discord webhook, both in n8n's credential store |
